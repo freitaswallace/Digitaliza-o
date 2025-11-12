@@ -32,27 +32,43 @@ CAMINHO_ARQUIVO_REFERENCIA_MATRICULA = r"C:\Users\Usuario\Documents\Wallace\Scri
 TIPOS_DOCUMENTO_ORG = {
     "Pedido De Certidão": {
         "origem": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\Pronto para a separação(Pedido de Certidão)",
-        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR"
+        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR",
+        "tipo_separacao": "lotes"
     },
     "Recibo Definitivo De Registro": {
         "origem": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\Pronto para a separação(Registro)",
-        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR"
+        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR",
+        "tipo_separacao": "lotes"
     },
     "Recibo Definitivo de Certidão": {
         "origem": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\Pronto para a separação(Recibo Certidão)",
-        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR"
+        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR",
+        "tipo_separacao": "lotes"
     },
     "Nota De Devolução": {
         "origem": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\Pronto para a separação(Devolução)",
-        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR"
+        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR",
+        "tipo_separacao": "lotes"
     },
     "Cancelamento Prenotação": {
         "origem": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\Pronto para a separação(Cancelamento Prenotação)",
-        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR"
+        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR",
+        "tipo_separacao": "lotes"
     },
     "Matricula": {
         "origem": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\matriculas",
-        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR"
+        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR",
+        "tipo_separacao": "lotes"
+    },
+    "Pedido de Certidão Protesto": {
+        "origem": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\Pronto para a separação(Pedido de Certidão Protesto)",
+        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR",
+        "tipo_separacao": "lotes"
+    },
+    "Devolução Protesto": {
+        "origem": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\Pronto para a separação(Devolucao_Protesto)",
+        "destino": r"C:\Users\Usuario\Desktop\Pronto_Para_Separacao\PASSAR PARA SERVIDOR",
+        "tipo_separacao": "data"
     }
 }
 
@@ -291,17 +307,37 @@ class OrganizadorTab:
         """Extrai número de padrão 1 (8 dígitos) ou padrão 2 (Digitalizar)"""
         try:
             nome_sem_extensao = os.path.splitext(nome_arquivo)[0]
-            
+
             # Padrão Digitalizar
             if nome_sem_extensao.lower().startswith('digitalizar'):
                 numero_str = nome_sem_extensao[len('digitalizar'):]
                 if numero_str.isdigit():
                     return int(numero_str)
-            
+
             # Padrão 8 dígitos
             if len(nome_sem_extensao) == 8 and nome_sem_extensao.isdigit():
                 return int(nome_sem_extensao)
-            
+
+            return None
+        except:
+            return None
+
+    def extrair_data_arquivo(self, nome_arquivo):
+        """Extrai data do nome do arquivo no formato AAAAMMDD"""
+        try:
+            nome_sem_extensao = os.path.splitext(nome_arquivo)[0]
+
+            # Padrão AAAAMMDD (8 dígitos representando data)
+            if len(nome_sem_extensao) == 8 and nome_sem_extensao.isdigit():
+                # Valida se é uma data válida
+                ano = nome_sem_extensao[:4]
+                mes = nome_sem_extensao[4:6]
+                dia = nome_sem_extensao[6:8]
+
+                # Validação básica
+                if 1900 <= int(ano) <= 2100 and 1 <= int(mes) <= 12 and 1 <= int(dia) <= 31:
+                    return nome_sem_extensao  # Retorna como string AAAAMMDD
+
             return None
         except:
             return None
@@ -391,20 +427,28 @@ class OrganizadorTab:
                 except:
                     pass
     
-    def listar_arquivos_validos(self, pasta_origem):
+    def listar_arquivos_validos(self, pasta_origem, tipo_separacao="lotes"):
         """Lista arquivos .tif e .tiff válidos"""
         arquivos_validos = []
-        
+
         if not os.path.exists(pasta_origem):
             raise FileNotFoundError(f"Pasta não encontrada: {pasta_origem}")
-        
+
         for arquivo in os.listdir(pasta_origem):
             if arquivo.lower().endswith(('.tif', '.tiff')):
-                numero = self.extrair_numero_arquivo(arquivo)
-                if numero is not None:
-                    caminho_completo = os.path.join(pasta_origem, arquivo)
-                    arquivos_validos.append((caminho_completo, numero, arquivo))
-        
+                caminho_completo = os.path.join(pasta_origem, arquivo)
+
+                if tipo_separacao == "data":
+                    # Separação por data
+                    data = self.extrair_data_arquivo(arquivo)
+                    if data is not None:
+                        arquivos_validos.append((caminho_completo, data, arquivo))
+                else:
+                    # Separação por lotes (padrão)
+                    numero = self.extrair_numero_arquivo(arquivo)
+                    if numero is not None:
+                        arquivos_validos.append((caminho_completo, numero, arquivo))
+
         return arquivos_validos
     
     def iniciar_processamento(self):
@@ -436,33 +480,35 @@ class OrganizadorTab:
     
     def processar_arquivos(self, tipo_documento):
         self.arquivos_movidos = {}
-        
+
         try:
             config = TIPOS_DOCUMENTO_ORG[tipo_documento]
             pasta_origem = config["origem"]
             pasta_base_destino = config["destino"]
-            
+            tipo_separacao = config.get("tipo_separacao", "lotes")
+
             self.adicionar_log("=" * 60, 'info')
             self.adicionar_log(f"⚡ Iniciando: {tipo_documento}", 'sucesso')
             self.adicionar_log(f"📁 Origem: {os.path.basename(pasta_origem)}", 'info')
             self.adicionar_log(f"📁 Destino: {os.path.basename(pasta_base_destino)}", 'info')
+            self.adicionar_log(f"🔖 Tipo de separação: {tipo_separacao}", 'info')
             self.adicionar_log("=" * 60, 'info')
-            
-            arquivos = self.listar_arquivos_validos(pasta_origem)
+
+            arquivos = self.listar_arquivos_validos(pasta_origem, tipo_separacao)
             total = len(arquivos)
-            
+
             if total == 0:
                 self.adicionar_log("⚠️ Nenhum arquivo válido encontrado", 'aviso')
                 self.finalizar_processamento()
                 return
-            
+
             self.adicionar_log(f"📄 Total de arquivos: {total}", 'info')
-            
-            for indice, (caminho_origem, numero, nome_arquivo) in enumerate(arquivos, 1):
+
+            for indice, (caminho_origem, valor, nome_arquivo) in enumerate(arquivos, 1):
                 if self.interromper:
                     self.adicionar_log("\n⚠️ Interrompido pelo usuário!", 'aviso')
                     break
-                
+
                 try:
                     # ✨ CORREÇÃO AUTOMÁTICA PARA MATRÍCULAS ✨
                     if tipo_documento == "Matricula":
@@ -472,42 +518,48 @@ class OrganizadorTab:
                             self.adicionar_log(f"✓ TIFF corrigido com sucesso!", 'sucesso')
                         else:
                             self.adicionar_log(f"⚠️ Não foi possível corrigir TIFF, continuando...", 'aviso')
-                    
-                    # Calcula pasta destino
-                    numero_pasta = self.calcular_pasta_destino(numero)
-                    nome_pasta_destino = f"{numero_pasta:08d}"
+
+                    # Determina pasta destino baseado no tipo de separação
+                    if tipo_separacao == "data":
+                        # Separação por data: pasta com nome do arquivo (sem extensão)
+                        nome_pasta_destino = valor  # valor já é a data AAAAMMDD
+                    else:
+                        # Separação por lotes: calcula pasta de 1000 em 1000
+                        numero_pasta = self.calcular_pasta_destino(valor)
+                        nome_pasta_destino = f"{numero_pasta:08d}"
+
                     caminho_pasta_destino = os.path.join(pasta_base_destino, nome_pasta_destino)
-                    
+
                     # Cria pasta se necessário
                     if not os.path.exists(caminho_pasta_destino):
                         os.makedirs(caminho_pasta_destino)
                         self.adicionar_log(f"✓ Pasta criada: {nome_pasta_destino}", 'sucesso')
-                    
+
                     # Move arquivo
                     caminho_destino = os.path.join(caminho_pasta_destino, nome_arquivo)
                     shutil.move(caminho_origem, caminho_destino)
-                    
+
                     # Contador
                     if nome_pasta_destino not in self.arquivos_movidos:
                         self.arquivos_movidos[nome_pasta_destino] = 0
                     self.arquivos_movidos[nome_pasta_destino] += 1
-                    
-                    self.adicionar_log(f"✓ [{indice}/{total}] {nome_arquivo} → {nome_pasta_destino}", 
+
+                    self.adicionar_log(f"✓ [{indice}/{total}] {nome_arquivo} → {nome_pasta_destino}",
                                      'sucesso')
                     self.atualizar_progresso(indice, total)
-                    
+
                 except Exception as e:
                     self.adicionar_log(f"✗ Erro em {nome_arquivo}: {str(e)}", 'erro')
-            
+
             if not self.interromper:
                 self.adicionar_log("=" * 60, 'info')
                 self.adicionar_log("✓ Processamento concluído!", 'sucesso')
                 self.adicionar_log("=" * 60, 'info')
-                
+
                 # Gera relatório
                 self.gerar_relatorio(tipo_documento, pasta_base_destino)
                 self.adicionar_log(f"✓ Relatório gerado!", 'sucesso')
-                
+
         except FileNotFoundError as e:
             self.adicionar_log(f"✗ {str(e)}", 'erro')
         except Exception as e:

@@ -398,22 +398,44 @@ class RenomeadorTab:
             
             resposta_ia = self.api_client.generate_content(prompt, caminho_completo, GENERATION_CONFIG)
             self.adicionar_log(f"   → Resposta: '{resposta_ia}'", 'info')
-            
+
             resposta_limpa = resposta_ia.strip().replace('\n', '').replace('\r', '')
-            
-            if resposta_limpa.upper() != 'FALHA' and resposta_limpa.isdigit():
+
+            # Verificar se é tipo data
+            tipo_dado = config_doc.get('tipo_dado', 'numero')
+
+            if resposta_limpa.upper() != 'FALHA':
                 prefixo = config_doc.get('prefix', '')
                 formatar = config_doc.get('formatar', True)
-                
-                numero_final = ""
-                if formatar:
-                    numero_final = formatar_numero_com_zeros(resposta_limpa)
-                    self.adicionar_log(f"   → Formatando: {resposta_limpa} → {numero_final}", 'info')
-                else:
-                    numero_final = resposta_limpa
-                    self.adicionar_log(f"   → Número extraído: {numero_final}", 'info')
 
-                novo_nome = f"{prefixo}{numero_final}.tif"
+                nome_final = ""
+
+                if tipo_dado == 'data':
+                    # Processar data: converter DD/MM/AAAA para AAAAMMDD
+                    import re
+                    match_data = re.match(r'(\d{2})/(\d{2})/(\d{4})', resposta_limpa)
+                    if match_data:
+                        dia, mes, ano = match_data.groups()
+                        nome_final = f"{ano}{mes}{dia}"
+                        self.adicionar_log(f"   → Data extraída: {resposta_limpa} → {nome_final}", 'info')
+                    else:
+                        resultado['mensagem'] = f"Formato de data inválido. Resposta: '{resposta_limpa}'"
+                        self.adicionar_log(f"   ✗ FALHA: Formato de data inválido", 'erro')
+                        return resultado
+                elif resposta_limpa.isdigit():
+                    # Processar número
+                    if formatar:
+                        nome_final = formatar_numero_com_zeros(resposta_limpa)
+                        self.adicionar_log(f"   → Formatando: {resposta_limpa} → {nome_final}", 'info')
+                    else:
+                        nome_final = resposta_limpa
+                        self.adicionar_log(f"   → Número extraído: {nome_final}", 'info')
+                else:
+                    resultado['mensagem'] = f"Padrão não reconhecido. Resposta: '{resposta_limpa}'"
+                    self.adicionar_log(f"   ✗ FALHA: Padrão não reconhecido", 'erro')
+                    return resultado
+
+                novo_nome = f"{prefixo}{nome_final}.tif"
                 destino = os.path.join(PASTA_PROCESSADAS, novo_nome)
                 
                 contador = 1
@@ -454,35 +476,53 @@ class RenomeadorTab:
                 try:
                     resposta_ia = self.api_client.generate_content(prompt, caminho_completo, GENERATION_CONFIG)
                     resposta_limpa = resposta_ia.strip().replace('\n', '').replace('\r', '')
-                    
-                    if resposta_limpa.upper() != 'FALHA' and resposta_limpa.isdigit():
+
+                    if resposta_limpa.upper() != 'FALHA':
                         prefixo = config_doc.get('prefix', '')
                         formatar = config_doc.get('formatar', True)
-                        
-                        numero_final = ""
-                        if formatar:
-                            numero_final = formatar_numero_com_zeros(resposta_limpa)
-                            self.adicionar_log(f"   → Formatando (retry): {resposta_limpa} → {numero_final}", 'info')
-                        else:
-                            numero_final = resposta_limpa
-                            self.adicionar_log(f"   → Número extraído (retry): {numero_final}", 'info')
 
-                        novo_nome = f"{prefixo}{numero_final}.tif"
-                        destino = os.path.join(PASTA_PROCESSADAS, novo_nome)
-                        
-                        contador = 1
-                        novo_nome_temp = novo_nome
-                        while os.path.exists(destino):
-                            nome_base, ext = os.path.splitext(novo_nome)
-                            novo_nome_temp = f"{nome_base}_{contador}{ext}"
-                            destino = os.path.join(PASTA_PROCESSADAS, novo_nome_temp)
-                            contador += 1
-                        
-                        time.sleep(0.2)
-                        shutil.move(caminho_completo, destino)
-                        self.adicionar_log(f"   ✓ Renomeado após retry: {novo_nome_temp}", 'sucesso')
-                        resultado['sucesso'] = True
-                        resultado['mensagem'] = novo_nome_temp
+                        nome_final = ""
+
+                        if tipo_dado == 'data':
+                            # Processar data: converter DD/MM/AAAA para AAAAMMDD
+                            import re
+                            match_data = re.match(r'(\d{2})/(\d{2})/(\d{4})', resposta_limpa)
+                            if match_data:
+                                dia, mes, ano = match_data.groups()
+                                nome_final = f"{ano}{mes}{dia}"
+                                self.adicionar_log(f"   → Data extraída (retry): {resposta_limpa} → {nome_final}", 'info')
+                            else:
+                                resultado['mensagem'] = f"Formato de data inválido após retry. Resposta: '{resposta_limpa}'"
+                                self.adicionar_log(f"   ✗ FALHA após retry: Formato de data inválido", 'erro')
+                        elif resposta_limpa.isdigit():
+                            # Processar número
+                            if formatar:
+                                nome_final = formatar_numero_com_zeros(resposta_limpa)
+                                self.adicionar_log(f"   → Formatando (retry): {resposta_limpa} → {nome_final}", 'info')
+                            else:
+                                nome_final = resposta_limpa
+                                self.adicionar_log(f"   → Número extraído (retry): {nome_final}", 'info')
+                        else:
+                            resultado['mensagem'] = f"Padrão não reconhecido após retry. Resposta: '{resposta_limpa}'"
+                            self.adicionar_log(f"   ✗ FALHA após retry: Padrão não reconhecido", 'erro')
+
+                        if nome_final:
+                            novo_nome = f"{prefixo}{nome_final}.tif"
+                            destino = os.path.join(PASTA_PROCESSADAS, novo_nome)
+
+                            contador = 1
+                            novo_nome_temp = novo_nome
+                            while os.path.exists(destino):
+                                nome_base, ext = os.path.splitext(novo_nome)
+                                novo_nome_temp = f"{nome_base}_{contador}{ext}"
+                                destino = os.path.join(PASTA_PROCESSADAS, novo_nome_temp)
+                                contador += 1
+
+                            time.sleep(0.2)
+                            shutil.move(caminho_completo, destino)
+                            self.adicionar_log(f"   ✓ Renomeado após retry: {novo_nome_temp}", 'sucesso')
+                            resultado['sucesso'] = True
+                            resultado['mensagem'] = novo_nome_temp
                     else:
                         resultado['mensagem'] = f"Padrão não encontrado após retry. Resposta: '{resposta_limpa}'"
                         self.adicionar_log(f"   ✗ FALHA após retry", 'erro')

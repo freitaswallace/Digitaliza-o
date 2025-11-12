@@ -44,7 +44,9 @@ TIPOS_DOCUMENTOS = {
     'Pedido de Certidão': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Pedido_Certidao)',
     'Nota de Devolução': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Devolucao)',
     'Recibo de cancelamento de prenotação': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Cancelamento_Prenotacao)',
-    'Recibo De Registro De Título': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Recibo_Registro_Titulo)'
+    'Recibo De Registro De Título': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Recibo_Registro_Titulo)',
+    'Devolução Protesto': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Devolucao_Protesto)',
+    'Pedido de Certidão Protesto': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Pedido de Certidão Protesto)'
 }
 
 PASTA_NAO_CLASSIFICADOS = r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Nao_Classificados)'
@@ -87,7 +89,9 @@ CAMINHOS_FIXOS = {
     'Nota de Devolução': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Devolucao)',
     'Recibo de cancelamento de prenotação': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Cancelamento_Prenotacao)',
     'Matrícula': r'C:\Users\Usuario\Desktop\Trabalhando\matricula',
-    'Recibo De Registro De Título': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Recibo_Registro_Titulo)'
+    'Recibo De Registro De Título': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Recibo_Registro_Titulo)',
+    'Devolução Protesto': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Devolucao_Protesto)',
+    'Pedido de Certidão Protesto': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Pedido de Certidão Protesto)'
 }
 
 PASTAS_MONITORADAS = {
@@ -96,7 +100,9 @@ PASTAS_MONITORADAS = {
     'Recibo Certidão': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Recibo_Certidao)',
     'Recibo Registro': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Registro)',
     'Cancelamento': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Cancelamento_Prenotacao)',
-    'Registro Título': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Recibo_Registro_Titulo)'
+    'Registro Título': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Recibo_Registro_Titulo)',
+    'Devolução Protesto': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Devolucao_Protesto)',
+    'Pedido Cert. Protesto': r'C:\Users\Usuario\Desktop\Trabalhando\Trabalhando_(Pedido de Certidão Protesto)'
 }
 
 TIPOS_DOCUMENTO = {
@@ -132,6 +138,17 @@ TIPOS_DOCUMENTO = {
     },
     'Recibo De Registro De Título': {
         'prompt': 'Analise a imagem deste documento e localize a frase que contém "protocolado sob n°" ou "protocolado sob nº". Por exemplo: "Certifico que o presente título foi protocolado sob n° 197578". Extraia APENAS o número que vem após "protocolado sob n°", sem espaços, pontos ou outros caracteres. Retorne somente os dígitos numéricos. Se não encontrar essa frase no documento, retorne exatamente a palavra "FALHA".',
+        'prefix': '',
+        'formatar': True
+    },
+    'Devolução Protesto': {
+        'prompt': 'Analise a imagem deste documento e localize o texto "Recepção: " seguido de uma data. Extraia APENAS a data no formato DD/MM/AAAA que segue esse texto. Retorne somente a data exatamente como aparece (DD/MM/AAAA). Se não encontrar o padrão "Recepção: " seguido de uma data no documento, retorne exatamente a palavra "FALHA".',
+        'prefix': '',
+        'formatar': False,
+        'tipo_dado': 'data'
+    },
+    'Pedido de Certidão Protesto': {
+        'prompt': 'Analise a imagem deste documento e localize o texto "PEDIDO DE CERTIDÃO N°" ou "PEDIDO DE CERTIDÃO Nº". Extraia APENAS o número que segue esse texto, sem espaços, pontos ou outros caracteres. Retorne somente os dígitos numéricos. Se não encontrar o padrão "PEDIDO DE CERTIDÃO N°" no documento, retorne exatamente a palavra "FALHA".',
         'prefix': '',
         'formatar': True
     }
